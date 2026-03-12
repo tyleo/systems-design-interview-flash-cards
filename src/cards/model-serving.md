@@ -6,78 +6,37 @@ Techniques for deploying and optimizing ML model inference in production.
 
 | Framework | Key Feature | Use Case |
 |-----------|-------------|----------|
-| **vLLM** | PagedAttention, continuous batching | LLM serving (most popular open-source) |
-| **TensorRT-LLM** | NVIDIA-optimized, quantization | Maximum throughput on NVIDIA GPUs |
-| **Triton Inference Server** | Multi-model, multi-framework | General ML serving (not just LLMs) |
-| **TGI** (Text Generation Inference) | HuggingFace, easy deployment | Quick LLM deployment |
-| **SGLang** | RadixAttention, structured generation | LLM serving with constrained output |
+| **vLLM** | PagedAttention, continuous batching | LLM serving (most popular OSS) |
+| **TensorRT-LLM** | NVIDIA-optimized | Max throughput on NVIDIA GPUs |
+| **Triton** | Multi-model, multi-framework | General ML serving |
+| **SGLang** | RadixAttention, structured generation | Constrained output |
 
-## Key Optimization Techniques
-
-### 1. Quantization
-
-Reduce model weight precision to save memory and increase throughput.
-
-| Precision | Bits per Weight | Memory vs FP16 | Quality Impact |
-|-----------|----------------|-----------------|----------------|
-| **FP16** | 16 | Baseline | None |
-| **INT8** | 8 | 50% reduction | Minimal (<1% accuracy loss) |
-| **INT4 (GPTQ/AWQ)** | 4 | 75% reduction | Small (1-3% accuracy loss) |
-| **GGUF (llama.cpp)** | 2-8 mixed | Up to 85% reduction | Variable |
-
-### 2. Speculative Decoding
-
-Use a small "draft" model to generate candidate tokens, then verify in parallel with the large model.
-
-- Draft model generates N tokens (fast, cheap)
-- Large model verifies all N at once (single forward pass)
-- Accept matching tokens, reject and regenerate from first mismatch
-- **Result**: 2-3x speedup with identical output quality
-
-### 3. KV Cache Optimization
+## Key Optimizations
 
 | Technique | How It Works | Benefit |
 |-----------|-------------|---------|
-| **PagedAttention** | Manage KV cache like virtual memory pages | Eliminates memory fragmentation, ~4x more concurrent requests |
-| **Multi-Query Attention (MQA)** | Share K/V heads across query heads | Smaller KV cache |
-| **Grouped-Query Attention (GQA)** | Share K/V among groups of query heads | Balance between MHA and MQA |
-| **Prefix caching** | Cache KV for shared prompt prefixes | Skip recomputation for common system prompts |
+| **INT8 quantization** | Reduce weight precision from FP16 | 50% memory, <1% accuracy loss |
+| **INT4 (GPTQ/AWQ)** | 4-bit weights | 75% memory, 1-3% accuracy loss |
+| **Speculative decoding** | Small draft model generates candidates, large model verifies in parallel | 2-3x speedup, identical quality |
+| **PagedAttention** | Manage KV cache like virtual memory pages | ~4x more concurrent requests |
+| **Prefix caching** | Cache KV for shared prompt prefixes | Skip recomputation for system prompts |
+| **Continuous batching** | New requests join batch at each iteration | Standard for LLM serving |
 
-### 4. Batching (see also: LLM Inference API card)
-
-Continuous batching is the standard — new requests join the batch at each iteration step.
-
-## Serving Architecture
-
-```
-Client → Load Balancer → API Gateway (auth, rate limit, routing)
-                              ↓
-                     Request Router (model version, A/B test)
-                              ↓
-                    GPU Workers (model replicas)
-                     ├── Model A v2 (primary)
-                     └── Model A v1 (canary)
-                              ↓
-                     Response (streaming SSE)
-```
-
-## Model Deployment Patterns
+## Deployment Patterns
 
 | Pattern | How It Works | Use Case |
 |---------|-------------|----------|
 | **Blue-Green** | Two full environments, switch traffic | Zero-downtime model updates |
-| **Canary** | Route small % of traffic to new model | Gradual rollout, catch regressions |
-| **Shadow** | New model runs in parallel, results not served | Test new model with real traffic |
-| **A/B Test** | Split traffic by user segment | Compare model quality metrics |
+| **Canary** | Route small % to new model | Gradual rollout |
+| **Shadow** | New model runs in parallel, results not served | Test with real traffic |
 
-## Key Metrics to Monitor
+## Key Metrics
 
 - **Throughput**: Tokens/sec across all requests
-- **Latency**: TTFT (time to first token), ITL (inter-token latency), E2E
-- **GPU utilization**: Target >80% compute, monitor memory usage
-- **Queue depth**: Requests waiting — triggers autoscaling
-- **Error rate**: OOM errors, timeouts, malformed outputs
+- **Latency**: TTFT (time to first token), ITL (inter-token latency)
+- **GPU utilization**: Target >80%, monitor memory
+- **Queue depth**: Triggers autoscaling
 
 ## Interview Tip
 
-Know the difference between latency-optimized (small batch, fast response) and throughput-optimized (large batch, max GPU utilization) serving configurations. Mention speculative decoding as a "free lunch" optimization. For Anthropic, discuss how prefix caching saves compute for shared system prompts.
+Know latency-optimized (small batch) vs throughput-optimized (large batch) serving. Mention speculative decoding as a "free lunch." For Anthropic, discuss prefix caching for shared system prompts.

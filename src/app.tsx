@@ -1,6 +1,7 @@
 import React, { useState, useCallback } from "react";
 import { Box, Text, useInput, useApp } from "ink";
 import { loadCards, findCard, type Card } from "./cards.js";
+import { formatMarkdown } from "./markdown.js";
 
 interface State {
   card: Card | null;
@@ -26,6 +27,7 @@ export function App({ cardName }: { cardName?: string }) {
   });
 
   const pickRandom = useCallback(() => {
+    console.clear();
     const idx = Math.floor(Math.random() * cards.length);
     setState((s) => ({
       card: cards[idx],
@@ -48,6 +50,7 @@ export function App({ cardName }: { cardName?: string }) {
       if (state.revealed) {
         pickRandom();
       } else {
+        console.clear();
         setState((s) => ({ ...s, revealed: true }));
       }
     }
@@ -82,7 +85,7 @@ export function App({ cardName }: { cardName?: string }) {
 
       {state.revealed ? (
         <Box marginTop={1} paddingX={1}>
-          <Text>{state.card.body}</Text>
+          <Text>{formatMarkdown(state.card.body)}</Text>
         </Box>
       ) : (
         <Box marginTop={1}>
