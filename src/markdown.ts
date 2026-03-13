@@ -76,7 +76,7 @@ function formatHeader(line: string): string {
 }
 
 function formatCodeBlock(lines: string[]): string {
-  return lines.map((l) => chalk.dim("  │ ") + chalk.yellow(l)).join("\n");
+  return lines.map((l) => chalk.dim("│ ") + chalk.yellow(l)).join("\n");
 }
 
 function formatListItem(line: string): string {
