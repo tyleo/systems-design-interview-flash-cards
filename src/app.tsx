@@ -46,7 +46,7 @@ export function App({ cardName }: { cardName?: string }) {
       exit();
       return;
     }
-    if (key.return) {
+    if (key.return || input === " ") {
       if (state.revealed) {
         pickRandom();
       } else {
@@ -89,14 +89,14 @@ export function App({ cardName }: { cardName?: string }) {
         </Box>
       ) : (
         <Box marginTop={1}>
-          <Text dimColor>Press Enter to reveal...</Text>
+          <Text dimColor>Press Enter or Space to reveal...</Text>
         </Box>
       )}
 
       <Box marginTop={1}>
         <Text dimColor>
           Card #{state.cardNumber} of {cards.length} |{" "}
-          Enter: {state.revealed ? "next card" : "reveal"} | q: quit
+          Enter/Space: {state.revealed ? "next card" : "reveal"} | q: quit
         </Text>
       </Box>
     </Box>
