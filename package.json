@@ -1,6 +1,7 @@
 {
   "name": "systems-design-flash-cards",
   "version": "1.0.0",
+  "license": "MIT",
   "type": "module",
   "bin": {
     "flash": "dist/cli.js"
